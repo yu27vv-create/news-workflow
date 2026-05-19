@@ -16,3 +16,4 @@ console.log('📧 Step 3/3: 发送邮件...');
 await sendDigest(report, label);
 
 console.log('✅ 完成');
+process.exit(0);
