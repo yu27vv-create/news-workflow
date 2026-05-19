@@ -1,0 +1,20 @@
+{
+  "name": "news-workflow",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "digest": "node src/manual-digest.js",
+    "generate": "node src/generate-article.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.1",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.16",
+    "openai": "^4.73.0",
+    "rss-parser": "^3.13.0"
+  }
+}

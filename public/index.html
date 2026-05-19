@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NewsFlow · 公众号文章生成器</title>
+<style>
+  :root { --bg:#f1f3f5; --card:#fff; --text:#212529; --sub:#868e96; --accent:#1a1a2e; --blue:#4dabf7; --green:#2f9e44; --red:#e03131; --purple:#7c3aed; --border:#e9ecef; --radius:14px; }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  .wrap{max-width:960px;margin:0 auto;padding:20px 16px}
+
+  /* Header */
+  .header{text-align:center;padding:44px 16px 36px;background:linear-gradient(160deg,#0f172a,#1e293b 60%,#334155);color:#fff;border-radius:0 0 24px 24px;margin-bottom:28px}
+  .header h1{font-size:32px;font-weight:900;letter-spacing:3px}
+  .header p{color:#94a3b8;font-size:14px;margin-top:8px}
+
+  /* Cards */
+  .card{background:var(--card);border-radius:var(--radius);padding:24px;margin-bottom:20px;border:1px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+  .card h2{font-size:17px;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+  .card h3{font-size:14px;font-weight:600;color:#495057;margin-bottom:8px}
+  label{display:block;font-size:13px;font-weight:600;color:#495057;margin-bottom:5px}
+  input,textarea,select{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;background:#f8f9fa;transition:all .2s}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(77,171,247,.12)}
+  textarea{resize:vertical;min-height:80px}
+
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+
+  /* Style cards */
+  .styles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media(max-width:640px){.styles{grid-template-columns:1fr 1fr}}
+  .style-item{padding:14px 8px;border:2px solid var(--border);border-radius:12px;text-align:center;cursor:pointer;transition:all .2s;font-size:13px;font-weight:600}
+  .style-item:hover{border-color:#adb5bd}
+  .style-item.sel{border-color:var(--accent);background:var(--accent);color:#fff}
+  .style-item .icon{font-size:22px;display:block;margin-bottom:3px}
+
+  /* URL list */
+  .url-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .url-row{display:flex;gap:6px;align-items:center}
+  .url-row input{flex:1}
+  .url-row button{flex-shrink:0;width:32px;height:32px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+  .url-row button:hover{background:#ffe3e3;border-color:var(--red);color:var(--red)}
+
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 24px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#0f3460;transform:translateY(-1px);box-shadow:0 4px 16px rgba(15,52,96,.3)}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-sm{padding:6px 14px;font-size:12px;font-weight:600;border-radius:8px}
+  .btn-outline{background:#fff;border:1px solid var(--border);color:#495057}
+  .btn-outline:hover{background:#f8f9fa}
+
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+  /* Loading */
+  .loading{text-align:center;padding:40px;display:none}
+  .spinner{display:inline-block;width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Article result */
+  .article-title{font-size:26px;font-weight:900;line-height:1.4;margin-bottom:20px}
+  .article-body{font-size:15px;line-height:2;color:#343a40;white-space:pre-wrap}
+  .article-body p{margin-bottom:14px}
+
+  .source-bar{background:#f8f9fa;border-radius:10px;padding:14px 18px;margin:20px 0;border-left:3px solid var(--blue)}
+  .source-bar a{color:var(--blue);text-decoration:none;font-size:13px;margin-right:16px;white-space:nowrap}
+  .source-bar a:hover{text-decoration:underline}
+
+  .highlight-box{background:linear-gradient(135deg,#fff9db,#ffe8cc);padding:16px 20px;border-radius:12px;font-weight:700;font-size:15px;margin:16px 0}
+  .images-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:16px 0}
+  .images-grid img{width:100%;border-radius:10px;aspect-ratio:16/10;object-fit:cover}
+  .chart-wrap{text-align:center;margin:16px 0;padding:16px;background:#fff;border:1px solid var(--border);border-radius:12px}
+  .chart-wrap img{max-width:100%;border-radius:8px}
+
+  .toast{position:fixed;top:20px;right:20px;background:var(--accent);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;z-index:999;animation:fadeIn .3s}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+
+  .tag{display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;margin:2px}
+  .tag-g{background:#d3f9d8;color:#2b8a3e}
+  .tag-b{background:#d0ebff;color:#1864ab}
+
+  .divider{border:none;border-top:1px solid var(--border);margin:24px 0}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  @media(max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+  .stat{text-align:center;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:12px}
+  .stat .num{font-size:28px;font-weight:900}
+  .stat .lbl{font-size:11px;color:var(--sub);margin-top:4px}
+
+  /* Workflow steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  @media(max-width:640px){.steps{grid-template-columns:1fr 1fr}}
+  .step{text-align:center;padding:16px;background:#f8f9fa;border-radius:12px}
+  .step .icon{font-size:28px;margin-bottom:6px}
+  .step .title{font-weight:700;font-size:13px}
+  .step .desc{font-size:11px;color:var(--sub);margin-top:3px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>NewsFlow</h1>
+  <p>公众号内容工作流 · 多源合成 · 数据驱动 · 一键生成</p>
+</div>
+
+<div class="wrap">
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="num" style="color:#2f9e44;">4+</div><div class="lbl">新闻来源渠道</div></div>
+    <div class="stat"><div class="num" style="color:#1971c2;">2x</div><div class="lbl">每日自动推送</div></div>
+    <div class="stat"><div class="num" style="color:#7c3aed;">50+</div><div class="lbl">日均新闻采集</div></div>
+    <div class="stat"><div class="num" style="color:#f08c00;">3min</div><div class="lbl">文章生成耗时</div></div>
+  </div>
+
+  <!-- Input -->
+  <div class="card" id="inputCard">
+    <h2>📝 生成公众号文章</h2>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div>
+        <label>文章主题 *</label>
+        <input type="text" id="topic" placeholder="例：OpenAI发布GPT-5，推理成本降90%，多模态能力大幅提升">
+        <p style="font-size:11px;color:var(--sub);margin-top:4px">一句话概括你想写的主题</p>
+      </div>
+
+      <div>
+        <label>补充背景 / 你的观点（选填）</label>
+        <textarea id="context" rows="2" placeholder="例如：重点关注对国内AI创业公司的影响、与文心一言/通义千问的对比..."></textarea>
+      </div>
+
+      <div>
+        <label>新闻来源链接（填入多个链接，AI会综合所有来源撰写文章）</label>
+        <div class="url-list" id="urlList">
+          <div class="url-row">
+            <input type="url" class="url-input" placeholder="https://36kr.com/p/xxx">
+            <button onclick="removeUrl(this)" title="删除">×</button>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-outline" style="margin-top:8px" onclick="addUrl()">+ 添加链接</button>
+        <p style="font-size:11px;color:var(--sub);margin-top:4px">支持粘贴 36氪、InfoQ、量子位、少数派 等文章链接</p>
+      </div>
+
+      <div>
+        <label>文章风格</label>
+        <div class="styles" id="styleBtns">
+          <div class="style-item sel" data-style="professional"><span class="icon">📊</span>专业深度</div>
+          <div class="style-item" data-style="casual"><span class="icon">💬</span>通俗易懂</div>
+          <div class="style-item" data-style="news"><span class="icon">⚡</span>新闻快讯</div>
+          <div class="style-item" data-style="in_depth"><span class="icon">🔍</span>深度解读</div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="genBtn" onclick="generate()" style="align-self:flex-start">
+        ✨ 生成文章
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading"><div class="spinner"></div><p style="margin-top:16px;color:var(--sub)">AI 正在抓取多源内容并撰写文章，约 20-40 秒...</p></div>
+
+  <!-- Result -->
+  <div id="result"></div>
+
+  <!-- Workflow guide -->
+  <hr class="divider">
+  <div class="card" style="background:#f8f9fa">
+    <h2>🔄 完整工作流</h2>
+    <div class="steps">
+      <div class="step"><div class="icon">⏰</div><div class="title">每日 12:00/20:00</div><div class="desc">自动采集新闻→邮件推送</div></div>
+      <div class="step"><div class="icon">📧</div><div class="title">查看邮件摘要</div><div class="desc">AI合成+多源验证</div></div>
+      <div class="step"><div class="icon">✍️</div><div class="title">在此生成文章</div><div class="desc">多源抓取→AI创作</div></div>
+      <div class="step"><div class="icon">📱</div><div class="title">发布到公众号</div><div class="desc">一键复制→粘贴发布</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let style = 'professional', urlCount = 1;
+
+document.getElementById('styleBtns').onclick = e => {
+  const el = e.target.closest('.style-item'); if (!el) return;
+  document.querySelectorAll('.style-item').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  style = el.dataset.style;
+};
+
+function addUrl() {
+  urlCount++;
+  const row = document.createElement('div'); row.className = 'url-row';
+  row.innerHTML = `<input type="url" class="url-input" placeholder="https://..."><button onclick="removeUrl(this)">×</button>`;
+  document.getElementById('urlList').appendChild(row);
+}
+
+function removeUrl(btn) {
+  const rows = document.querySelectorAll('.url-row');
+  if (rows.length <= 1) { rows[0].querySelector('input').value = ''; return; }
+  btn.closest('.url-row').remove();
+}
+
+function getUrls() {
+  return [...document.querySelectorAll('.url-input')].map(i => i.value.trim()).filter(Boolean);
+}
+
+async function generate() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) return toast('请输入文章主题');
+  const context = document.getElementById('context').value.trim();
+  const urls = getUrls();
+  const btn = document.getElementById('genBtn');
+
+  btn.disabled = true; btn.textContent = '⏳ 生成中...';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('result').innerHTML = '';
+  document.getElementById('inputCard').style.opacity = '0.45';
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ topic, urls: urls.length > 0 ? urls : undefined, style, context: context || undefined })
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.error); }
+    const d = await res.json();
+    render(d);
+    document.getElementById('result').scrollIntoView({behavior:'smooth'});
+  } catch(e) { toast('生成失败: '+e.message) }
+  finally {
+    btn.disabled = false; btn.textContent = '✨ 生成文章';
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('inputCard').style.opacity = '1';
+  }
+}
+
+function render(d) {
+  window._data = d;
+  const srcBadges = (d.sources||[]).map(s => `<a href="${esc(s.url)}" target="_blank">📎 ${esc(s.name)}</a>`).join('');
+
+  document.getElementById('result').innerHTML = `
+    <div class="card" style="animation:fadeIn .4s">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <h2 style="margin:0">📄 生成结果</h2>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn btn-sm btn-outline" onclick="copyAll()">📋 一键复制</button>
+          <button class="btn btn-sm btn-outline" onclick="copyTitle()">📌 复制标题</button>
+        </div>
+      </div>
+
+      <h1 class="article-title">${esc(d.title)}</h1>
+
+      ${d.viewpoint ? `<div class="highlight-box">💡 核心观点：${esc(d.viewpoint)}</div>` : ''}
+
+      ${d.images?.length ? `
+        <h3>🖼️ 推荐配图</h3>
+        <div class="images-grid">${d.images.map(i=>`<div><img src="${i.url}" alt="${esc(i.alt||'')}" loading="lazy"><p style="font-size:10px;color:var(--sub);text-align:center;margin-top:3px">${esc(i.credit||'')}</p></div>`).join('')}</div>
+      `:''}
+
+      ${d.chartUrl ? `<div class="chart-wrap"><p style="font-size:12px;color:var(--sub);margin-bottom:8px">📊 ${esc(d.chart?.description||'数据图表')}</p><img src="${d.chartUrl}" alt="图表"></div>`:''}
+
+      <h3 style="margin-top:20px">📝 正文</h3>
+      <div class="article-body">${(d.body||'').split('\n\n').map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('')}</div>
+
+      ${srcBadges ? `
+        <div class="source-bar">
+          <strong style="font-size:13px;color:#495057">📰 参考来源：</strong>
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">${srcBadges}</div>
+        </div>
+      `:''}
+
+      ${d.image_queries?.length ? `<p style="margin-top:12px;font-size:12px;color:var(--sub)">🏷️ 配图搜索关键词：${d.image_queries.map(q=>esc(q)).join('、')}</p>`:''}
+
+      <p style="font-size:11px;color:#ced4da;margin-top:12px">生成时间：${new Date(d.generatedAt).toLocaleString('zh-CN')}</p>
+    </div>
+  `;
+}
+
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2500)}
+function copyAll(){const d=window._data;if(!d)return;const txt = `${d.title}\n\n${d.body}\n\n${d.viewpoint?'核心观点：'+d.viewpoint+'\n\n':''}参考来源：\n${(d.sources||[]).map(s=>s.name+': '+s.url).join('\n')}`;navigator.clipboard.writeText(txt);toast('✅ 全文已复制')}
+function copyTitle(){const d=window._data;if(!d)return;navigator.clipboard.writeText(d.title);toast('✅ 标题已复制')}
+</script>
+</body>
+</html>
